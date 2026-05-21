@@ -84,6 +84,16 @@ Azure requires Anthropic deployment metadata when creating Claude deployments: `
 
 See Microsoft's [Claude on Foundry guide](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude) for the Azure endpoint and authentication details.
 
+### Anthropic Workload Identity Federation
+
+Archestra supports Anthropic Workload Identity Federation for keyless authentication to Anthropic's native API. Configure a federation issuer, service account, and federation rule in the Claude Console, then enable the provider with `ARCHESTRA_ANTHROPIC_WORKLOAD_IDENTITY_FEDERATION_ENABLED=true`.
+
+Set the required federation variables documented in [LLM Provider Configuration](/docs/platform-deployment#llm-provider-configuration): `ARCHESTRA_ANTHROPIC_FEDERATION_RULE_ID`, `ARCHESTRA_ANTHROPIC_ORGANIZATION_ID`, `ARCHESTRA_ANTHROPIC_SERVICE_ACCOUNT_ID`, and either `ARCHESTRA_ANTHROPIC_IDENTITY_TOKEN_FILE` or `ARCHESTRA_ANTHROPIC_IDENTITY_TOKEN`. Set `ARCHESTRA_ANTHROPIC_WORKSPACE_ID` when Anthropic requires a workspace for the federation rule.
+
+With no Anthropic API key configured, Archestra exchanges the OIDC JWT for a short-lived Anthropic access token and sends requests with `Authorization: Bearer <token>`. Leave `ARCHESTRA_ANTHROPIC_BASE_URL` unset unless you need a custom Anthropic-compatible endpoint.
+
+See Anthropic's [Workload Identity Federation guide](https://platform.claude.com/docs/en/manage-claude/workload-identity-federation) and [WIF reference](https://platform.claude.com/docs/en/manage-claude/wif-reference) for setup, token exchange fields, and provider-specific identity-token guidance.
+
 ## Google Gemini
 
 Archestra supports both the [Google AI Studio](https://ai.google.dev/) (Gemini Developer API) and [Vertex AI](https://cloud.google.com/vertex-ai) implementations of the Gemini API.

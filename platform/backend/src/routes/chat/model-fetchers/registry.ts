@@ -1,4 +1,7 @@
 import type { SupportedProvider } from "@shared";
+import { isAnthropicWorkloadIdentityFederationEnabled } from "@/clients/anthropic-workload-identity";
+import { isAnthropicAzureFoundryEntraIdEnabled } from "@/clients/azure-openai-credentials";
+import { isAzureAiFoundryBaseUrl } from "@/clients/azure-url";
 import { isBedrockIamAuthEnabled } from "@/clients/bedrock-credentials";
 import { isVertexAiEnabled } from "@/clients/gemini-client";
 import config, { getProviderEnvApiKey } from "@/config";
@@ -38,6 +41,11 @@ export async function fetchModelsForProvider(params: {
   });
 
   const vertexAiEnabled = provider === "gemini" && isVertexAiEnabled();
+  const anthropicKeylessEnabled =
+    provider === "anthropic" &&
+    ((isAnthropicAzureFoundryEntraIdEnabled() &&
+      isAzureAiFoundryBaseUrl(config.llm.anthropic.baseUrl)) ||
+      isAnthropicWorkloadIdentityFederationEnabled());
   const bedrockIamEnabled = provider === "bedrock" && isBedrockIamAuthEnabled();
   const isKeylessProviderEnabled =
     (provider === "vllm" && config.llm.vllm.enabled) ||
@@ -47,6 +55,7 @@ export async function fetchModelsForProvider(params: {
   if (
     !apiKey &&
     !vertexAiEnabled &&
+    !anthropicKeylessEnabled &&
     !bedrockIamEnabled &&
     !isKeylessProviderEnabled &&
     !isBedrockEnabled
@@ -65,6 +74,8 @@ export async function fetchModelsForProvider(params: {
       models = await fetchGeminiModelsViaVertexAi();
     } else if (provider === "bedrock" && bedrockIamEnabled) {
       models = await fetchBedrockModelsViaIam();
+    } else if (provider === "anthropic" && anthropicKeylessEnabled) {
+      models = await modelFetchers[provider]("");
     } else {
       models = await modelFetchers[provider](apiKey || PLACEHOLDER_API_KEY);
     }

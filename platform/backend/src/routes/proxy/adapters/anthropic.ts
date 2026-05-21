@@ -3,9 +3,14 @@ import { ArchestraInternalErrorCode } from "@shared";
 import { encode as toonEncode } from "@toon-format/toon";
 import { get } from "lodash-es";
 import {
+  createAnthropicWorkloadIdentityFetch,
+  isAnthropicWorkloadIdentityFederationEnabled,
+} from "@/clients/anthropic-workload-identity";
+import {
   getAzureAiFoundryBearerTokenProvider,
   isAnthropicAzureFoundryEntraIdEnabled,
 } from "@/clients/azure-openai-credentials";
+import { isAzureAiFoundryBaseUrl } from "@/clients/azure-url";
 import config from "@/config";
 import logger from "@/logging";
 import { ModelModel } from "@/models";
@@ -1157,8 +1162,13 @@ export const anthropicAdapterFactory: LLMProvider<
     const isAuthToken = apiKey?.startsWith("Bearer:") ?? false;
     const token = isAuthToken && apiKey ? apiKey.slice(7) : undefined;
     const regularApiKey = isAuthToken ? undefined : apiKey;
+    const baseUrl = options.baseUrl ?? config.llm.anthropic.baseUrl;
 
-    if (!apiKey && isAnthropicAzureFoundryEntraIdEnabled()) {
+    if (
+      !apiKey &&
+      isAnthropicAzureFoundryEntraIdEnabled() &&
+      isAzureAiFoundryBaseUrl(baseUrl)
+    ) {
       return new AnthropicProvider({
         apiKey: null,
         authToken: null,
@@ -1168,6 +1178,20 @@ export const anthropicAdapterFactory: LLMProvider<
           ...options.defaultHeaders,
           // The fetch wrapper replaces this sentinel with a fresh Entra ID token on every request.
           Authorization: "Bearer <entra-id-managed>",
+        },
+      });
+    }
+
+    if (!apiKey && isAnthropicWorkloadIdentityFederationEnabled()) {
+      return new AnthropicProvider({
+        apiKey: null,
+        authToken: null,
+        baseURL: options.baseUrl,
+        fetch: createAnthropicWorkloadIdentityFetch(customFetch),
+        defaultHeaders: {
+          ...options.defaultHeaders,
+          // The fetch wrapper replaces this sentinel with a fresh Anthropic WIF token.
+          Authorization: "Bearer <anthropic-wif-managed>",
         },
       });
     }

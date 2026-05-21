@@ -51,6 +51,8 @@ const publicOrigin = frontendUrl ? frontendUrl.replace(/\/$/, "") : null;
 const DEFAULT_POSTHOG_KEY = "phc_FFZO7LacnsvX2exKFWehLDAVaXLBfoBaJypdOuYoTk7";
 const DEFAULT_POSTHOG_HOST = "https://eu.i.posthog.com";
 
+const trimEnv = (value: string | undefined): string => value?.trim() ?? "";
+
 /**
  * Determines OTLP authentication headers based on environment variables
  * Returns undefined if authentication is not properly configured
@@ -625,6 +627,26 @@ const config = {
       azureFoundryEntraIdEnabled:
         process.env.ARCHESTRA_ANTHROPIC_AZURE_FOUNDRY_ENTRA_ID_ENABLED ===
         "true",
+      workloadIdentityFederation: {
+        enabled:
+          process.env
+            .ARCHESTRA_ANTHROPIC_WORKLOAD_IDENTITY_FEDERATION_ENABLED ===
+          "true",
+        federationRuleId: trimEnv(
+          process.env.ARCHESTRA_ANTHROPIC_FEDERATION_RULE_ID,
+        ),
+        organizationId: trimEnv(
+          process.env.ARCHESTRA_ANTHROPIC_ORGANIZATION_ID,
+        ),
+        serviceAccountId: trimEnv(
+          process.env.ARCHESTRA_ANTHROPIC_SERVICE_ACCOUNT_ID,
+        ),
+        workspaceId: trimEnv(process.env.ARCHESTRA_ANTHROPIC_WORKSPACE_ID),
+        identityTokenFile: trimEnv(
+          process.env.ARCHESTRA_ANTHROPIC_IDENTITY_TOKEN_FILE,
+        ),
+        identityToken: trimEnv(process.env.ARCHESTRA_ANTHROPIC_IDENTITY_TOKEN),
+      },
     },
     gemini: {
       baseUrl:

@@ -1,7 +1,12 @@
 import {
+  getAnthropicWorkloadIdentityBearerTokenProvider,
+  isAnthropicWorkloadIdentityFederationEnabled,
+} from "@/clients/anthropic-workload-identity";
+import {
   getAzureAiFoundryBearerTokenProvider,
   isAnthropicAzureFoundryEntraIdEnabled,
 } from "@/clients/azure-openai-credentials";
+import { isAzureAiFoundryBaseUrl } from "@/clients/azure-url";
 import config from "@/config";
 import logger from "@/logging";
 import type { Anthropic } from "@/types";
@@ -18,7 +23,7 @@ export async function fetchAnthropicModels(
   const response = await fetch(url, {
     headers: {
       ...(extraHeaders ?? {}),
-      ...(await getAnthropicAuthHeaders(apiKey)),
+      ...(await getAnthropicAuthHeaders(apiKey, baseUrl)),
       "anthropic-version": "2023-06-01",
     },
   });
@@ -46,15 +51,24 @@ export async function fetchAnthropicModels(
 
 async function getAnthropicAuthHeaders(
   apiKey: string | undefined,
+  baseUrl: string,
 ): Promise<Record<string, string>> {
   if (apiKey) {
     return { "x-api-key": apiKey };
   }
 
-  if (!isAnthropicAzureFoundryEntraIdEnabled()) {
-    return { "x-api-key": "" };
+  if (
+    isAnthropicAzureFoundryEntraIdEnabled() &&
+    isAzureAiFoundryBaseUrl(baseUrl)
+  ) {
+    const tokenProvider = getAzureAiFoundryBearerTokenProvider();
+    return { Authorization: `Bearer ${await tokenProvider()}` };
   }
 
-  const tokenProvider = getAzureAiFoundryBearerTokenProvider();
-  return { Authorization: `Bearer ${await tokenProvider()}` };
+  if (isAnthropicWorkloadIdentityFederationEnabled()) {
+    const tokenProvider = getAnthropicWorkloadIdentityBearerTokenProvider();
+    return { Authorization: `Bearer ${await tokenProvider()}` };
+  }
+
+  return { "x-api-key": "" };
 }
